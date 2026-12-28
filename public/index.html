@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>Claude Studio</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23e8916f'/><stop offset='1' stop-color='%23c4613f'/></linearGradient></defs><rect width='32' height='32' rx='9' fill='url(%23g)'/><path d='M16 6.5l2.6 6.9 6.9 2.6-6.9 2.6L16 25.5l-2.6-6.9L6.5 16l6.9-2.6z' fill='white'/></svg>">
+<script>
+  // 尽早应用主题，避免闪烁
+  (function () {
+    if (!localStorage.getItem('themeV2')) { localStorage.setItem('theme', 'light'); localStorage.setItem('themeV2', '1'); }
+    var t = localStorage.getItem('theme') || 'light';
+    if (t === 'system') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    document.documentElement.dataset.theme = t;
+    var fs = localStorage.getItem('fontSize');
+    if (fs) document.documentElement.style.setProperty('--fs', fs + 'px');
+  })();
+</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="titlebar">
+    <div class="brand"><span class="logo" data-icon="logo:14"></span><span class="brand-name">Claude Studio</span></div>
+    <button id="ws-btn" class="ws-btn" title="切换工作区">
+      <span data-icon="folder:15" class="ws-ico"></span><span id="ws-name">打开文件夹…</span><span data-icon="chevD:13" class="caret"></span>
+    </button>
+    <span id="git-chip" class="git-chip hidden" title="Git 分支"><span data-icon="branch:13"></span><span id="git-branch"></span><span id="git-changes" class="git-changes"></span></span>
+    <div class="tb-center">
+      <button id="palette-btn" class="palette-trigger" title="命令面板">
+        <span data-icon="search:14"></span><span class="pt-text">搜索文件、会话和命令</span><kbd>Ctrl K</kbd>
+      </button>
+    </div>
+    <div class="tb-right">
+      <button class="icon-btn" id="term-toggle" title="终端 (Ctrl+`)"><span data-icon="terminal:16"></span></button>
+      <button class="icon-btn" id="theme-btn" title="切换主题"><span data-icon="moon:16"></span></button>
+      <button class="icon-btn" id="toggle-sidebar" title="显示/隐藏侧边栏 (Ctrl+Shift+E)"><span data-icon="layout:16"></span></button>
+      <button class="icon-btn" id="toggle-editor" title="显示/隐藏编辑器 (Ctrl+B)"><span data-icon="columns:16"></span></button>
+    </div>
+  </header>
+
+  <main id="main">
+    <nav id="activity">
+      <button class="act active" data-panel="files" title="资源管理器 (Ctrl+Shift+E)"><span data-icon="files:20"></span></button>
+      <button class="act" data-panel="search" title="在文件中搜索 (Ctrl+Shift+F)"><span data-icon="search:20"></span></button>
+      <button class="act" data-panel="sessions" title="历史会话 (Ctrl+Shift+H)"><span data-icon="history:20"></span></button>
+      <div class="spacer"></div>
+      <button class="act" id="shortcuts-btn" title="快捷键"><span data-icon="keyboard:20"></span></button>
+      <button class="act" id="settings-btn" title="设置 (Ctrl+,)"><span data-icon="settings:20"></span></button>
+    </nav>
+
+    <aside id="sidebar">
+      <section class="panel" id="panel-files">
+        <div class="panel-head"><span class="ph-title">资源管理器</span>
+          <div class="panel-actions">
+            <button class="icon-btn sm" id="new-file" title="新建文件"><span data-icon="filePlus:15"></span></button>
+            <button class="icon-btn sm" id="new-folder" title="新建文件夹"><span data-icon="folderPlus:15"></span></button>
+            <button class="icon-btn sm" id="refresh-tree" title="刷新"><span data-icon="refresh:15"></span></button>
+            <button class="icon-btn sm" id="collapse-tree" title="全部折叠"><span data-icon="collapse:15"></span></button>
+          </div>
+        </div>
+        <div class="search-box"><span data-icon="search:14" class="sb-ico"></span><input id="file-search" placeholder="按文件名筛选…" spellcheck="false"></div>
+        <div id="tree" class="tree"></div>
+      </section>
+
+      <section class="panel hidden" id="panel-search">
+        <div class="panel-head"><span class="ph-title">在文件中搜索</span>
+          <div class="panel-actions"><button class="icon-btn sm" id="grep-clear" title="清除"><span data-icon="x:15"></span></button></div>
+        </div>
+        <div class="search-box grep-box">
+          <span data-icon="search:14" class="sb-ico"></span>
+          <input id="grep-input" placeholder="搜索内容，回车执行" spellcheck="false">
+          <button class="toggle" id="grep-case" title="区分大小写">Aa</button>
+          <button class="toggle" id="grep-regex" title="使用正则表达式">.*</button>
+        </div>
+        <div id="grep-summary" class="grep-summary"></div>
+        <div id="grep-results" class="grep-results"></div>
+      </section>
+
+      <section class="panel hidden" id="panel-sessions">
+        <div class="panel-head"><span class="ph-title">历史会话</span>
+          <div class="panel-actions">
+            <div class="seg mini" id="sess-scope"><button data-v="cur" title="只看当前文件夹的会话">当前</button><button data-v="all" title="所有工作区的会话（包括在命令行里开的）">全部</button></div>
+            <button class="icon-btn sm" id="refresh-sessions" title="刷新"><span data-icon="refresh:15"></span></button>
+          </div>
+        </div>
+        <div class="search-box"><span data-icon="search:14" class="sb-ico"></span><input id="session-search" placeholder="搜索会话标题…" spellcheck="false"></div>
+        <div id="session-list" class="session-list"></div>
+      </section>
+    </aside>
+    <div class="resizer" id="rs-side"></div>
+
+    <section id="editor">
+      <div id="tabs" class="tabs"></div>
+      <div id="crumbs" class="crumbs hidden">
+        <div id="crumb-path" class="crumb-path"></div>
+        <div class="crumb-actions">
+          <button class="icon-btn sm" id="ed-preview" title="预览 Markdown"><span data-icon="eye:15"></span></button>
+          <button class="icon-btn sm" id="ed-mention" title="在对话中引用此文件"><span data-icon="at:15"></span></button>
+          <button class="icon-btn sm" id="ed-reveal" title="在资源管理器中显示"><span data-icon="external:15"></span></button>
+        </div>
+      </div>
+      <div id="editor-body">
+        <div id="welcome" class="welcome">
+          <div class="welcome-inner">
+            <div class="hero-logo"><span data-icon="logo:34"></span></div>
+            <h1>Claude Studio</h1>
+            <p class="sub">基于 Claude Code 的图形化智能体工作台</p>
+            <div class="welcome-actions">
+              <button class="btn primary lg" id="w-open"><span data-icon="folderOpen:16"></span>打开文件夹</button>
+              <button class="btn lg" id="w-palette"><span data-icon="command:16"></span>命令面板</button>
+            </div>
+            <div id="recent" class="recent"></div>
+            <div class="shortcuts">
+              <div><kbd>Enter</kbd> 发送 <span class="sep"></span> <kbd>Shift</kbd> <kbd>Enter</kbd> 换行</div>
+              <div><kbd>@</kbd> 引用文件 <span class="sep"></span> <kbd>/</kbd> 斜杠命令 <span class="sep"></span> <kbd>Ctrl</kbd> <kbd>V</kbd> 粘贴图片 / 文件</div>
+              <div><kbd>Ctrl</kbd> <kbd>K</kbd> 命令面板 <span class="sep"></span> <kbd>Esc</kbd> 中断 AI</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="term-panel" class="term-panel hidden">
+        <div class="term-resizer" id="rs-term" title="拖动调整高度，双击恢复"></div>
+        <div class="term-head">
+          <span class="th-label">终端</span>
+          <div id="term-tabs" class="term-tabs"></div>
+          <button class="icon-btn sm" id="term-new" title="新建终端"><span data-icon="plus:14"></span></button>
+          <span class="spacer"></span>
+          <button class="icon-btn sm" id="term-int" title="中断 (Ctrl+C)"><span data-icon="stop:13"></span></button>
+          <button class="icon-btn sm" id="term-clear" title="清屏 (Ctrl+L)"><span data-icon="trash:14"></span></button>
+          <button class="icon-btn sm" id="term-hide" title="隐藏面板 (Ctrl+`)"><span data-icon="chevD:15"></span></button>
+        </div>
+        <div id="term-views" class="term-views"></div>
+      </div>
+    </section>
+    <div class="resizer" id="rs-chat"></div>
+
+    <section id="chat">
+      <div class="chat-head">
+        <div id="chat-title" class="chat-title">新对话</div>
+        <button id="bg-pill" class="bg-pill hidden"></button>
+        <button class="icon-btn" id="chat-more" title="更多"><span data-icon="dots:16"></span></button>
+        <button class="icon-btn" id="new-chat" title="新对话"><span data-icon="plus:17"></span></button>
+      </div>
+      <div class="messages-wrap">
+        <div id="messages" class="messages">
+          <div class="empty-chat" id="empty-chat">
+            <div class="ec-logo"><span data-icon="logo:24"></span></div>
+            <h2 id="ec-title">今天想做点什么？</h2>
+            <p id="ec-sub" class="ec-sub">描述你的需求，Claude 会读代码、改文件、跑命令来完成它。</p>
+            <div class="suggest">
+              <button class="sg" data-prompt="解释一下这个项目的结构和主要模块"><span data-icon="compass:18" class="sg-ico c1"></span><b>理解项目</b><small>梳理结构和主要模块</small></button>
+              <button class="sg" data-prompt="帮我找出代码里潜在的 bug，并说明原因"><span data-icon="bug:18" class="sg-ico c2"></span><b>查找 bug</b><small>审查代码里的隐患</small></button>
+              <button class="sg" data-prompt="给这个项目写一个清晰的 README"><span data-icon="book:18" class="sg-ico c3"></span><b>编写文档</b><small>生成 README 说明</small></button>
+              <button class="sg" data-prompt="看看这个项目有哪些可以优化的地方，给出建议"><span data-icon="rocket:18" class="sg-ico c4"></span><b>优化建议</b><small>性能与可维护性</small></button>
+            </div>
+          </div>
+        </div>
+        <button id="scroll-down" class="scroll-down hidden" title="滚动到底部"><span data-icon="arrowDown:16"></span></button>
+      </div>
+      <div class="composer-wrap">
+        <div id="queue" class="queue hidden"></div>
+        <div id="composer" class="composer">
+          <div id="attachments" class="attachments"></div>
+          <div id="popup" class="popup hidden"></div>
+          <textarea id="input" rows="1" placeholder="描述你的需求…  @ 引用文件  / 使用命令" spellcheck="false"></textarea>
+          <div class="composer-bar">
+            <button class="icon-btn sm" id="attach-btn" title="添加附件：图片或任意文件（也可以直接粘贴 / 拖入）"><span data-icon="clip:16"></span></button>
+            <button class="icon-btn sm" id="mention-btn" title="引用文件 (@)"><span data-icon="at:16"></span></button>
+            <button class="pill" id="mode-pill" title="权限模式"></button>
+            <button class="pill" id="model-pill" title="模型"></button>
+            <input type="file" id="file-input" multiple hidden>
+            <div class="spacer"></div>
+            <span id="ctx-ring" class="ctx-ring hidden" title=""></span>
+            <button id="send-btn" class="send-btn" title="发送 (Enter)" disabled><span class="ic-send" data-icon="arrowUp:17"></span><span class="ic-stop" data-icon="stop:16"></span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="statusbar">
+    <span id="st-conn" class="st"><span class="led"></span><span id="st-conn-text">未连接</span></span>
+    <span id="st-model" class="st"></span>
+    <span class="spacer"></span>
+    <span id="st-cursor" class="st"></span>
+    <span id="st-lang" class="st"></span>
+    <span id="st-tokens" class="st"></span>
+    <span id="st-cost" class="st"></span>
+  </footer>
+</div>
+
+<div id="ws-menu" class="menu hidden"></div>
+<div id="ctx-menu" class="menu hidden"></div>
+
+<div id="palette" class="overlay hidden">
+  <div class="palette">
+    <div class="pal-input"><span data-icon="search:17"></span><input id="pal-input" placeholder="搜索文件、会话，或输入 > 查看命令" spellcheck="false"><kbd>Esc</kbd></div>
+    <div id="pal-list" class="pal-list"></div>
+    <div class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> 选择</span><span><kbd>Enter</kbd> 打开</span><span><kbd>&gt;</kbd> 仅命令</span></div>
+  </div>
+</div>
+
+<div id="modal" class="overlay hidden"><div class="modal" id="modal-box"></div></div>
+<div id="toasts" class="toasts"></div>
+
+<script src="icons.js"></script>
+<script src="markdown.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

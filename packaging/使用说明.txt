@@ -1,0 +1,30 @@
+Claude Studio —— Claude Code（qlaude）的图形界面
+======================================================
+
+【安装前】
+  需要已经能用 qlaude（或官方的 Claude Code），并且已经登录好。
+  Windows 10 / 11，系统自带的 Edge 浏览器即可，不需要安装 Node.js。
+
+【安装】
+  1. 双击「Claude Studio 安装程序.exe」
+     如果出现蓝色的「Windows 已保护你的电脑」：点「更多信息」→「仍要运行」
+     （安装程序没有购买数字签名证书，所以 Windows 会提示一次）
+  2. 安装界面会自动查找 qlaude.exe；没找到的话点「浏览…」选择它
+  3. 点「安装」，完成后点「启动 Claude Studio」
+  以后从桌面或开始菜单的「Claude Studio」打开。
+
+  安装位置：%LOCALAPPDATA%\Programs\Claude Studio（不需要管理员权限）
+  设置保存在：%APPDATA%\Claude Studio
+
+【更新】
+  拿到新版安装程序后直接双击安装即可，设置会保留。
+
+【卸载】
+  设置 → 应用 → 安装的应用 →「Claude Studio」→ 卸载。
+  会话记录保存在 qlaude / Claude Code 自己的目录里，卸载不会删除。
+
+【常见问题】
+  · 打开后提示「没有找到 Claude 程序」：点「选择 qlaude.exe」指定它的位置，
+    或者在 设置（Ctrl+,）→ 可执行文件 里点「自动查找」/「浏览…」。
+  · 发消息后报错：先在命令行里运行一次 qlaude，确认它本身能正常使用（已登录）。
+  · 窗口关闭约 1 分钟后后台服务会自动退出；有任务在后台运行时会等任务完成。
